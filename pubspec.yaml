@@ -21,7 +21,7 @@ dependencies:
   shared_preferences: ^2.2.2
   path_provider: ^2.1.2
   permission_handler: ^11.3.0
-  confetti_widget: ^0.7.0
+  confetti: ^0.8.0
 
 dev_dependencies:
   flutter_test:

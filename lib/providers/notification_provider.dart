@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import '../models/reading_plan.dart';
 import '../services/notification_service.dart';
 import 'reading_provider.dart';
 import 'settings_provider.dart';

@@ -3,9 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/theme.dart';
 import '../../providers/notification_provider.dart';
 import '../../providers/settings_provider.dart';
-import '../../services/notification_service.dart';
 
-/// 온보딩 화면 - 최초 실행 시 플랜 설정
+/// 온보딩 화면 - Premium Design
 class OnboardingScreen extends ConsumerStatefulWidget {
   const OnboardingScreen({super.key});
 
@@ -27,8 +26,8 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
   void _nextPage() {
     if (_currentPage < 2) {
       _pageController.nextPage(
-        duration: const Duration(milliseconds: 300),
-        curve: Curves.easeInOut,
+        duration: const Duration(milliseconds: 400),
+        curve: Curves.easeOutCubic,
       );
     }
   }
@@ -36,11 +35,9 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
   Future<void> _completOnboarding() async {
     final settingsNotifier = ref.read(settingsProvider.notifier);
 
-    // 플랜 시작
     await settingsNotifier.startPlan('one_year_plan', _selectedStartDate);
     await settingsNotifier.completeOnboarding();
 
-    // 알림 설정
     final notificationHelper = ref.read(notificationHelperProvider);
     await notificationHelper.enableNotifications();
 
@@ -53,24 +50,27 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      backgroundColor: AppTheme.warmBg,
       body: SafeArea(
         child: Column(
           children: [
+            const SizedBox(height: 20),
             // 페이지 인디케이터
             Padding(
-              padding: const EdgeInsets.all(16),
+              padding: const EdgeInsets.symmetric(horizontal: 40),
               child: Row(
-                mainAxisAlignment: MainAxisAlignment.center,
                 children: List.generate(3, (i) {
-                  return Container(
-                    margin: const EdgeInsets.symmetric(horizontal: 4),
-                    width: _currentPage == i ? 24 : 8,
-                    height: 8,
-                    decoration: BoxDecoration(
-                      color: _currentPage == i
-                          ? AppTheme.primaryColor
-                          : Colors.grey.shade300,
-                      borderRadius: BorderRadius.circular(4),
+                  final isActive = _currentPage >= i;
+                  return Expanded(
+                    child: AnimatedContainer(
+                      duration: const Duration(milliseconds: 300),
+                      margin: const EdgeInsets.symmetric(horizontal: 3),
+                      height: 4,
+                      decoration: BoxDecoration(
+                        gradient: isActive ? AppTheme.primaryGradient : null,
+                        color: isActive ? null : Colors.grey.shade200,
+                        borderRadius: BorderRadius.circular(2),
+                      ),
                     ),
                   );
                 }),
@@ -94,14 +94,65 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
 
             // 하단 버튼
             Padding(
-              padding: const EdgeInsets.all(24),
-              child: SizedBox(
-                width: double.infinity,
-                child: ElevatedButton(
-                  onPressed:
-                      _currentPage == 2 ? _completOnboarding : _nextPage,
-                  child: Text(_currentPage == 2 ? '시작하기' : '다음'),
-                ),
+              padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
+              child: Column(
+                children: [
+                  SizedBox(
+                    width: double.infinity,
+                    height: 58,
+                    child: Container(
+                      decoration: BoxDecoration(
+                        gradient: AppTheme.primaryGradient,
+                        borderRadius: BorderRadius.circular(20),
+                        boxShadow: [
+                          BoxShadow(
+                            color: AppTheme.primaryColor.withValues(alpha: 0.3),
+                            blurRadius: 16,
+                            offset: const Offset(0, 6),
+                          ),
+                        ],
+                      ),
+                      child: Material(
+                        color: Colors.transparent,
+                        child: InkWell(
+                          onTap: _currentPage == 2
+                              ? _completOnboarding
+                              : _nextPage,
+                          borderRadius: BorderRadius.circular(20),
+                          child: Center(
+                            child: Text(
+                              _currentPage == 2 ? '시작하기' : '다음',
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontSize: 17,
+                                fontWeight: FontWeight.w700,
+                                letterSpacing: -0.3,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                  if (_currentPage > 0) ...[
+                    const SizedBox(height: 12),
+                    TextButton(
+                      onPressed: () {
+                        _pageController.previousPage(
+                          duration: const Duration(milliseconds: 400),
+                          curve: Curves.easeOutCubic,
+                        );
+                      },
+                      child: Text(
+                        '이전',
+                        style: TextStyle(
+                          color: Colors.grey.shade500,
+                          fontWeight: FontWeight.w500,
+                        ),
+                      ),
+                    ),
+                  ],
+                ],
               ),
             ),
           ],
@@ -116,35 +167,72 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
+          // 일러스트 영역
           Container(
-            width: 120,
-            height: 120,
+            width: 160,
+            height: 160,
             decoration: BoxDecoration(
-              color: AppTheme.primaryColor.withOpacity(0.1),
+              gradient: LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [
+                  AppTheme.primaryColor.withValues(alpha: 0.08),
+                  AppTheme.primaryLight.withValues(alpha: 0.12),
+                ],
+              ),
               shape: BoxShape.circle,
             ),
-            child: const Icon(
-              Icons.menu_book_rounded,
-              size: 64,
-              color: AppTheme.primaryColor,
-            ),
-          ),
-          const SizedBox(height: 32),
-          Text(
-            '매일 성경',
-            style: Theme.of(context).textTheme.headlineMedium?.copyWith(
-                  fontWeight: FontWeight.bold,
+            child: Stack(
+              alignment: Alignment.center,
+              children: [
+                Container(
+                  width: 120,
+                  height: 120,
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                      colors: [
+                        AppTheme.primaryColor.withValues(alpha: 0.12),
+                        AppTheme.primaryLight.withValues(alpha: 0.18),
+                      ],
+                    ),
+                    shape: BoxShape.circle,
+                  ),
+                ),
+                const Icon(
+                  Icons.menu_book_rounded,
+                  size: 72,
                   color: AppTheme.primaryColor,
                 ),
+              ],
+            ),
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: 48),
+          ShaderMask(
+            shaderCallback: (bounds) =>
+                AppTheme.primaryGradient.createShader(bounds),
+            child: const Text(
+              '매일 성경',
+              style: TextStyle(
+                fontSize: 36,
+                fontWeight: FontWeight.w800,
+                color: Colors.white,
+                letterSpacing: -1,
+              ),
+            ),
+          ),
+          const SizedBox(height: 16),
           Text(
             '매일 성경을 읽는 습관을\n함께 만들어가요',
             textAlign: TextAlign.center,
-            style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                  color: Colors.grey.shade600,
-                  height: 1.5,
-                ),
+            style: TextStyle(
+              fontSize: 17,
+              color: Colors.grey.shade600,
+              height: 1.6,
+              fontWeight: FontWeight.w400,
+              letterSpacing: -0.3,
+            ),
           ),
         ],
       ),
@@ -157,69 +245,103 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          const Text(
-            '📋',
-            style: TextStyle(fontSize: 64),
+          Container(
+            width: 100,
+            height: 100,
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [
+                  AppTheme.accentColor.withValues(alpha: 0.08),
+                  AppTheme.accentLight.withValues(alpha: 0.12),
+                ],
+              ),
+              borderRadius: BorderRadius.circular(32),
+            ),
+            child: const Center(
+              child: Text(
+                '📋',
+                style: TextStyle(fontSize: 52),
+              ),
+            ),
           ),
-          const SizedBox(height: 24),
+          const SizedBox(height: 36),
           Text(
             '읽기 플랜',
             style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                  fontWeight: FontWeight.bold,
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: -0.5,
                 ),
           ),
           const SizedBox(height: 12),
           Text(
             '1년 동안 성경 전체를 읽는\n체계적인 플랜을 제공합니다',
             textAlign: TextAlign.center,
-            style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                  color: Colors.grey.shade600,
-                  height: 1.5,
-                ),
+            style: TextStyle(
+              fontSize: 16,
+              color: Colors.grey.shade600,
+              height: 1.5,
+              letterSpacing: -0.3,
+            ),
           ),
-          const SizedBox(height: 32),
-          Card(
-            child: Padding(
-              padding: const EdgeInsets.all(20),
-              child: Column(
-                children: [
-                  Row(
+          const SizedBox(height: 36),
+          Container(
+            padding: const EdgeInsets.all(22),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(22),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withValues(alpha: 0.05),
+                  blurRadius: 20,
+                  offset: const Offset(0, 6),
+                ),
+              ],
+            ),
+            child: Row(
+              children: [
+                Container(
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    gradient: AppTheme.primaryGradient,
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                  child: const Icon(Icons.auto_stories,
+                      color: Colors.white, size: 24),
+                ),
+                const SizedBox(width: 16),
+                const Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Container(
-                        padding: const EdgeInsets.all(10),
-                        decoration: BoxDecoration(
-                          color: AppTheme.primaryColor.withOpacity(0.1),
-                          borderRadius: BorderRadius.circular(10),
-                        ),
-                        child: const Icon(Icons.auto_stories,
-                            color: AppTheme.primaryColor),
-                      ),
-                      const SizedBox(width: 12),
-                      const Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              '1년 1독 플랜',
-                              style: TextStyle(
-                                fontWeight: FontWeight.w600,
-                                fontSize: 16,
-                              ),
-                            ),
-                            Text(
-                              '365일 성경 전체 읽기',
-                              style:
-                                  TextStyle(color: Colors.grey, fontSize: 13),
-                            ),
-                          ],
+                      Text(
+                        '1년 1독 플랜',
+                        style: TextStyle(
+                          fontWeight: FontWeight.w700,
+                          fontSize: 17,
+                          letterSpacing: -0.3,
                         ),
                       ),
-                      const Icon(Icons.check_circle,
-                          color: AppTheme.accentColor),
+                      SizedBox(height: 3),
+                      Text(
+                        '365일 성경 전체 읽기',
+                        style:
+                            TextStyle(color: Colors.grey, fontSize: 14),
+                      ),
                     ],
                   ),
-                ],
-              ),
+                ),
+                Container(
+                  padding: const EdgeInsets.all(6),
+                  decoration: const BoxDecoration(
+                    gradient: AppTheme.successGradient,
+                    shape: BoxShape.circle,
+                  ),
+                  child: const Icon(Icons.check_rounded,
+                      color: Colors.white, size: 18),
+                ),
+              ],
             ),
           ),
         ],
@@ -233,66 +355,169 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          const Text(
-            '📅',
-            style: TextStyle(fontSize: 64),
+          Container(
+            width: 100,
+            height: 100,
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [
+                  AppTheme.streakColor.withValues(alpha: 0.08),
+                  AppTheme.streakLight.withValues(alpha: 0.12),
+                ],
+              ),
+              borderRadius: BorderRadius.circular(32),
+            ),
+            child: const Center(
+              child: Text(
+                '📅',
+                style: TextStyle(fontSize: 52),
+              ),
+            ),
           ),
-          const SizedBox(height: 24),
+          const SizedBox(height: 36),
           Text(
             '시작일 선택',
             style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                  fontWeight: FontWeight.bold,
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: -0.5,
                 ),
           ),
           const SizedBox(height: 12),
           Text(
             '플랜을 시작할 날짜를 선택해주세요',
             textAlign: TextAlign.center,
-            style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                  color: Colors.grey.shade600,
-                ),
-          ),
-          const SizedBox(height: 32),
-          Card(
-            child: ListTile(
-              leading: const Icon(Icons.calendar_today,
-                  color: AppTheme.primaryColor),
-              title: Text(
-                '${_selectedStartDate.year}년 '
-                '${_selectedStartDate.month}월 '
-                '${_selectedStartDate.day}일',
-                style: const TextStyle(
-                  fontWeight: FontWeight.w600,
-                  fontSize: 16,
-                ),
-              ),
-              subtitle: const Text('탭하여 날짜 변경'),
-              trailing: const Icon(Icons.chevron_right),
-              onTap: () async {
-                final date = await showDatePicker(
-                  context: context,
-                  initialDate: _selectedStartDate,
-                  firstDate:
-                      DateTime.now().subtract(const Duration(days: 365)),
-                  lastDate: DateTime.now().add(const Duration(days: 30)),
-                );
-                if (date != null) {
-                  setState(() => _selectedStartDate = date);
-                }
-              },
+            style: TextStyle(
+              fontSize: 16,
+              color: Colors.grey.shade600,
+              letterSpacing: -0.3,
             ),
           ),
-          const SizedBox(height: 16),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              OutlinedButton(
-                onPressed: () {
+          const SizedBox(height: 36),
+          Container(
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(22),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withValues(alpha: 0.05),
+                  blurRadius: 20,
+                  offset: const Offset(0, 6),
+                ),
+              ],
+            ),
+            child: Material(
+              color: Colors.transparent,
+              borderRadius: BorderRadius.circular(22),
+              child: InkWell(
+                onTap: () async {
+                  final date = await showDatePicker(
+                    context: context,
+                    initialDate: _selectedStartDate,
+                    firstDate:
+                        DateTime.now().subtract(const Duration(days: 365)),
+                    lastDate: DateTime.now().add(const Duration(days: 30)),
+                  );
+                  if (date != null) {
+                    setState(() => _selectedStartDate = date);
+                  }
+                },
+                borderRadius: BorderRadius.circular(22),
+                child: Padding(
+                  padding: const EdgeInsets.all(20),
+                  child: Row(
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.all(12),
+                        decoration: BoxDecoration(
+                          gradient: AppTheme.streakGradient,
+                          borderRadius: BorderRadius.circular(14),
+                        ),
+                        child: const Icon(Icons.calendar_today,
+                            color: Colors.white, size: 24),
+                      ),
+                      const SizedBox(width: 16),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              '${_selectedStartDate.year}년 '
+                              '${_selectedStartDate.month}월 '
+                              '${_selectedStartDate.day}일',
+                              style: const TextStyle(
+                                fontWeight: FontWeight.w700,
+                                fontSize: 17,
+                                letterSpacing: -0.3,
+                              ),
+                            ),
+                            const SizedBox(height: 3),
+                            Text(
+                              '탭하여 날짜 변경',
+                              style: TextStyle(
+                                color: Colors.grey.shade500,
+                                fontSize: 14,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      Icon(
+                        Icons.arrow_forward_ios_rounded,
+                        size: 16,
+                        color: Colors.grey.shade400,
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(height: 20),
+          Container(
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                colors: [
+                  AppTheme.primaryColor.withValues(alpha: 0.08),
+                  AppTheme.primaryLight.withValues(alpha: 0.04),
+                ],
+              ),
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(
+                color: AppTheme.primaryColor.withValues(alpha: 0.15),
+              ),
+            ),
+            child: Material(
+              color: Colors.transparent,
+              child: InkWell(
+                onTap: () {
                   setState(() => _selectedStartDate = DateTime.now());
                 },
-                child: const Text('오늘부터'),
+                borderRadius: BorderRadius.circular(16),
+                child: Padding(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 24, vertical: 14),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      const Icon(Icons.today_rounded,
+                          color: AppTheme.primaryColor, size: 20),
+                      const SizedBox(width: 8),
+                      const Text(
+                        '오늘부터 시작',
+                        style: TextStyle(
+                          color: AppTheme.primaryColor,
+                          fontWeight: FontWeight.w600,
+                          fontSize: 15,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
               ),
-            ],
+            ),
           ),
         ],
       ),
